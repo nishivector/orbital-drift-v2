@@ -5,26 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Orbital Drift</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
         
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         
         body {
             overflow: hidden;
             background: #0a0a1a;
             font-family: 'Orbitron', monospace;
+            cursor: crosshair;
         }
         
-        #game-container {
+        #gameCanvas {
+            display: block;
             position: fixed;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
         }
         
         #hud {
@@ -63,11 +59,6 @@
             gap: 10px;
         }
         
-        #velocity-label {
-            font-size: 14px;
-            color: #00ffff;
-        }
-        
         #velocity-bar-bg {
             width: 150px;
             height: 8px;
@@ -79,25 +70,20 @@
         
         #velocity-bar {
             height: 100%;
-            background: linear-gradient(90deg, #00ffff, #4ecdc4);
             width: 0%;
+            background: linear-gradient(90deg, #00ffff, #ff6b6b);
             transition: width 0.1s;
         }
         
         #thrust-indicator {
-            bottom: 30px;
-            right: 20px;
-            font-size: 14px;
-            color: #4ecdc4;
+            bottom: 60px;
+            left: 20px;
+            opacity: 0;
+            transition: opacity 0.2s;
         }
         
-        #controls-hint {
-            bottom: 60px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 12px;
-            color: rgba(255, 255, 255, 0.5);
-            text-align: center;
+        #thrust-indicator.active {
+            opacity: 1;
         }
         
         #pause-overlay {
@@ -106,16 +92,20 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(10, 10, 26, 0.9);
-            display: none;
+            background: rgba(10, 10, 26, 0.8);
+            display: flex;
             justify-content: center;
             align-items: center;
             flex-direction: column;
             z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
         }
         
-        #pause-overlay.active {
-            display: flex;
+        #pause-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
         }
         
         #pause-overlay h1 {
@@ -126,99 +116,138 @@
         }
         
         #pause-overlay p {
-            color: rgba(255, 255, 255, 0.7);
+            color: #fff;
             font-size: 16px;
+            opacity: 0.7;
         }
         
         #level-complete {
             position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            text-align: center;
-            z-index: 150;
-            display: none;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 26, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
         }
         
-        #level-complete.active {
-            display: block;
+        #level-complete.visible {
+            opacity: 1;
+            pointer-events: auto;
         }
         
-        #level-complete h2 {
+        #level-complete h1 {
             color: #4ecdc4;
             font-size: 36px;
-            text-shadow: 0 0 20px #4ecdc4;
+            text-shadow: 0 0 30px #4ecdc4;
             margin-bottom: 10px;
         }
         
         #level-complete p {
             color: #fff;
             font-size: 18px;
-        }
-        
-        #game-complete {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            text-align: center;
-            z-index: 200;
-            display: none;
-        }
-        
-        #game-complete.active {
-            display: block;
-        }
-        
-        #game-complete h1 {
-            color: #fbbf24;
-            font-size: 48px;
-            text-shadow: 0 0 30px #fbbf24;
             margin-bottom: 20px;
         }
         
-        #game-complete p {
-            color: #fff;
-            font-size: 18px;
-            margin-bottom: 30px;
+        #level-complete .next-btn {
+            color: #fbbf24;
+            font-size: 20px;
+            text-shadow: 0 0 20px #fbbf24;
+            animation: pulse 1.5s infinite;
         }
         
-        #restart-btn {
-            background: transparent;
-            border: 2px solid #00ffff;
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+        
+        #start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 300;
+            transition: opacity 0.5s;
+        }
+        
+        #start-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        #start-screen h1 {
             color: #00ffff;
-            padding: 15px 40px;
-            font-family: 'Orbitron', monospace;
-            font-size: 16px;
+            font-size: 56px;
+            text-shadow: 0 0 40px #00ffff, 0 0 80px #00ffff;
+            margin-bottom: 20px;
+            letter-spacing: 8px;
+        }
+        
+        #start-screen p {
+            color: #fff;
+            font-size: 14px;
+            opacity: 0.6;
+            margin-bottom: 40px;
+            text-align: center;
+            line-height: 2;
+        }
+        
+        #start-screen .start-btn {
+            color: #00ffff;
+            font-size: 24px;
             cursor: pointer;
             pointer-events: auto;
+            text-shadow: 0 0 20px #00ffff;
+            animation: pulse 1.5s infinite;
+            border: 2px solid #00ffff;
+            padding: 15px 40px;
+            background: transparent;
+            font-family: 'Orbitron', monospace;
+            letter-spacing: 4px;
             transition: all 0.3s;
         }
         
-        #restart-btn:hover {
-            background: #00ffff;
-            color: #0a0a1a;
+        #start-screen .start-btn:hover {
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 30px #00ffff;
+        }
+        
+        #controls-hint {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 12px;
+            text-align: right;
+            line-height: 1.8;
         }
     </style>
 </head>
 <body>
-    <div id="game-container"></div>
+    <canvas id="gameCanvas"></canvas>
     
     <div id="hud">
-        <div id="score" class="hud-element">SCORE: <span id="score-value">0</span></div>
-        <div id="level" class="hud-element">LEVEL: <span id="level-value">1</span></div>
-        
+        <div id="score" class="hud-element">ENERGY: 0</div>
+        <div id="level" class="hud-element">LEVEL 1</div>
+        <div id="thrust-indicator" class="hud-element">◆ THRUSTING ◆</div>
         <div id="velocity-container" class="hud-element">
-            <span id="velocity-label">VELOCITY</span>
+            <span>VEL</span>
             <div id="velocity-bar-bg">
                 <div id="velocity-bar"></div>
             </div>
-        </div>
-        
-        <div id="thrust-indicator" class="hud-element">◆ THRUST READY</div>
-        
-        <div id="controls-hint" class="hud-element">
-            HOLD CLICK/TOUCH TO THRUST • SPACE TO PAUSE • R TO RESET
         </div>
     </div>
     
@@ -228,720 +257,763 @@
     </div>
     
     <div id="level-complete">
-        <h2>LEVEL COMPLETE!</h2>
-        <p>Loading next level...</p>
+        <h1>LEVEL COMPLETE</h1>
+        <p>Energy Collected: <span id="final-score">0</span></p>
+        <span class="next-btn">Click to continue →</span>
     </div>
     
-    <div id="game-complete">
-        <h1>🎉 VICTORY!</h1>
-        <p>You have mastered orbital mechanics!</p>
-        <p>Final Score: <span id="final-score">0</span></p>
-        <button id="restart-btn">PLAY AGAIN</button>
+    <div id="start-screen">
+        <h1>ORBITAL DRIFT</h1>
+        <p>
+            Hold LEFT CLICK to thrust toward cursor<br>
+            Use planetary gravity to slingshot between orbs<br>
+            Collect all energy orbs to complete each level
+        </p>
+        <button class="start-btn">LAUNCH</button>
+    </div>
+    
+    <div id="controls-hint">
+        HOLD CLICK - Thrust<br>
+        R - Reset | SPACE - Pause
     </div>
 
-    <script type="importmap">
-    {
-        "imports": {
-            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-        }
-    }
-    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
-    <script type="module">
-        import * as THREE from 'three';
-        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    <script>
+        // ==================== GAME CONFIGURATION ====================
+        const CONFIG = {
+            gravityConstant: 500,
+            thrustForce: 15,
+            maxVelocity: 20,
+            orbCollectionRadius: 2,
+            trailLength: 50,
+            starCount: 1500,
+            planetColors: [0xff6b6b, 0x4ecdc4, 0xa855f7, 0xfbbf24],
+            orbColor: 0xfef08a,
+            playerColor: 0x00ffff
+        };
 
-        // ============ AUDIO (Tone.js) ============
-        const Tone = await import('https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js');
-        
-        let audioInitialized = false;
-        
-        async function initAudio() {
-            if (audioInitialized) return;
-            await Tone.start();
-            
-            // Ambient drone
-            const drone = new Tone.Oscillator({
-                type: 'sine',
-                frequency: 55,
-                volume: -20
-            }).toDestination();
-            drone.start();
-            
-            const droneLFO = new Tone.LFO({
-                frequency: 0.1,
-                min: 50,
-                max: 60
-            }).connect(drone.frequency);
-            droneLFO.start();
-            
-            audioInitialized = true;
-        }
-        
-        function playThrustSound() {
-            if (!audioInitialized) return;
-            const osc = new Tone.Oscillator({
-                type: 'sawtooth',
-                frequency: 80,
-                volume: -15
-            }).toDestination();
-            osc.start();
-            osc.stop(Tone.now() + 0.1);
-        }
-        
-        function playOrbCollect() {
-            if (!audioInitialized) return;
-            const now = Tone.now();
-            const notes = ['C5', 'E5', 'G5', 'C6'];
-            notes.forEach((note, i) => {
-                const osc = new Tone.Oscillator({
-                    type: 'triangle',
-                    frequency: note,
-                    volume: -10
-                }).toDestination();
-                osc.start(now + i * 0.05);
-                osc.stop(now + i * 0.05 + 0.2);
-            });
-        }
-        
-        function playLevelComplete() {
-            if (!audioInitialized) return;
-            const now = Tone.now();
-            const chord = ['C4', 'E4', 'G4', 'C5'];
-            chord.forEach((note, i) => {
-                const osc = new Tone.Oscillator({
-                    type: 'sine',
-                    frequency: note,
-                    volume: -8
-                }).toDestination();
-                osc.start(now + i * 0.1);
-                osc.stop(now + i * 0.1 + 0.5);
-            });
-        }
-
-        // ============ GAME CONFIG ============
-        const G = 500;
-        const THRUST_FORCE = 15;
-        const MAX_VELOCITY = 20;
-        const ORB_COLLECT_RADIUS = 2;
-
-        // ============ LEVEL DATA ============
-        const levels = [
+        // ==================== LEVELS ====================
+        const LEVELS = [
             {
                 name: "Tutorial",
                 planets: [
-                    { pos: new THREE.Vector3(0, 0, 0), radius: 8, mass: 50, color: 0xff6b6b }
+                    { x: 0, y: 0, z: 0, radius: 4, mass: 8 }
                 ],
                 orbs: [
-                    new THREE.Vector3(20, 5, 0),
-                    new THREE.Vector3(-15, 10, 5),
-                    new THREE.Vector3(25, -8, -5)
+                    { x: 8, y: 3, z: 0 },
+                    { x: -6, y: 5, z: 2 },
+                    { x: 10, y: -2, z: -1 }
                 ],
-                playerStart: new THREE.Vector3(20, 0, 0),
-                playerVelocity: new THREE.Vector3(0, 0, 5)
+                playerStart: { x: -10, y: 2, z: 0, vx: 3, vy: 0, vz: 0 }
             },
             {
                 name: "Slingshot",
                 planets: [
-                    { pos: new THREE.Vector3(-15, 0, 0), radius: 10, mass: 70, color: 0xff6b6b },
-                    { pos: new THREE.Vector3(20, 0, 0), radius: 8, mass: 50, color: 0x4ecdc4 }
+                    { x: -8, y: 0, z: 0, radius: 5, mass: 12 },
+                    { x: 10, y: 0, z: 0, radius: 4, mass: 8 }
                 ],
                 orbs: [
-                    new THREE.Vector3(0, 15, 0),
-                    new THREE.Vector3(35, 0, 10),
-                    new THREE.Vector3(-30, -10, 5),
-                    new THREE.Vector3(10, -12, -8),
-                    new THREE.Vector3(-5, 20, 0)
+                    { x: -3, y: 6, z: 0 },
+                    { x: 0, y: -5, z: 2 },
+                    { x: 5, y: 4, z: -1 },
+                    { x: 8, y: -3, z: 1 },
+                    { x: -6, y: -4, z: 0 }
                 ],
-                playerStart: new THREE.Vector3(-30, 10, 0),
-                playerVelocity: new THREE.Vector3(8, 0, 0)
+                playerStart: { x: -15, y: 5, z: 0, vx: 4, vy: -1, vz: 0 }
             },
             {
                 name: "Asteroid Field",
                 planets: [
-                    { pos: new THREE.Vector3(0, 0, 0), radius: 12, mass: 100, color: 0xff6b6b },
-                    { pos: new THREE.Vector3(35, 5, 0), radius: 6, mass: 30, color: 0x4ecdc4 },
-                    { pos: new THREE.Vector3(-25, -15, 0), radius: 8, mass: 50, color: 0xa855f7 }
+                    { x: -12, y: 0, z: 0, radius: 6, mass: 15 },
+                    { x: 0, y: 8, z: 0, radius: 4, mass: 10 },
+                    { x: 12, y: -5, z: 0, radius: 5, mass: 12 }
                 ],
                 orbs: [
-                    new THREE.Vector3(25, 15, 5),
-                    new THREE.Vector3(-20, 20, -5),
-                    new THREE.Vector3(45, -10, 10),
-                    new THREE.Vector3(-35, 5, 0),
-                    new THREE.Vector3(15, -18, 8),
-                    new THREE.Vector3(-10, 25, -10),
-                    new THREE.Vector3(30, 20, -8)
+                    { x: -6, y: 5, z: 2 },
+                    { x: 0, y: 0, z: -1 },
+                    { x: 6, y: 4, z: 1 },
+                    { x: -8, y: -3, z: 0 },
+                    { x: 4, y: -6, z: 2 },
+                    { x: 10, y: 2, z: -2 },
+                    { x: -4, y: 8, z: 1 }
                 ],
-                playerStart: new THREE.Vector3(-40, 0, 0),
-                playerVelocity: new THREE.Vector3(6, 2, 0)
+                playerStart: { x: -18, y: -3, z: 0, vx: 5, vy: 1, vz: 0 }
             },
             {
                 name: "Gauntlet",
                 planets: [
-                    { pos: new THREE.Vector3(-20, 0, 0), radius: 10, mass: 80, color: 0xff6b6b },
-                    { pos: new THREE.Vector3(15, 15, 0), radius: 7, mass: 40, color: 0x4ecdc4 },
-                    { pos: new THREE.Vector3(25, -10, 0), radius: 9, mass: 60, color: 0xa855f7 },
-                    { pos: new THREE.Vector3(-10, -20, 0), radius: 6, mass: 25, color: 0xfbbf24 }
+                    { x: -15, y: 0, z: 0, radius: 7, mass: 18 },
+                    { x: 0, y: 10, z: 0, radius: 4, mass: 10 },
+                    { x: 8, y: -8, z: 0, radius: 5, mass: 14 },
+                    { x: 18, y: 5, z: 0, radius: 3, mass: 6 }
                 ],
                 orbs: [
-                    new THREE.Vector3(0, 25, 0),
-                    new THREE.Vector3(40, 10, 5),
-                    new THREE.Vector3(-35, -15, -5),
-                    new THREE.Vector3(30, -20, 10),
-                    new THREE.Vector3(-25, 20, 0),
-                    new THREE.Vector3(50, 0, -8),
-                    new THREE.Vector3(-40, 10, 8),
-                    new THREE.Vector3(20, 30, -10),
-                    new THREE.Vector3(-15, -30, 5),
-                    new THREE.Vector3(35, 25, 0)
+                    { x: -8, y: 6, z: 2 },
+                    { x: -2, y: -4, z: -1 },
+                    { x: 4, y: 6, z: 1 },
+                    { x: 6, y: -2, z: 0 },
+                    { x: 12, y: 0, z: 2 },
+                    { x: 14, y: -4, z: -1 },
+                    { x: -4, y: -6, z: 1 },
+                    { x: 2, y: 2, z: -2 },
+                    { x: 10, y: 8, z: 0 },
+                    { x: -10, y: -3, z: 1 }
                 ],
-                playerStart: new THREE.Vector3(-45, 5, 0),
-                playerVelocity: new THREE.Vector3(10, 0, 0)
+                playerStart: { x: -20, y: 4, z: 0, vx: 6, vy: -2, vz: 0 }
             }
         ];
 
-        // ============ THREE.JS SETUP ============
-        const container = document.getElementById('game-container');
-        const scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x0a0a1a, 0.008);
-
-        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 30, 50);
-        camera.lookAt(0, 0, 0);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.setClearColor(0x0a0a1a);
-        container.appendChild(renderer.domElement);
-
-        // Post-processing
-        const composer = new EffectComposer(renderer);
-        const renderPass = new RenderPass(scene, camera);
-        composer.addPass(renderPass);
-
-        const bloomPass = new UnrealBloomPass(
-            new THREE.Vector2(window.innerWidth, window.innerHeight),
-            1.2, 0.4, 0.2
-        );
-        composer.addPass(bloomPass);
-
-        // ============ LIGHTING ============
-        const ambientLight = new THREE.AmbientLight(0x1a1a2e, 0.3);
-        scene.add(ambientLight);
-
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
-        directionalLight.position.set(10, 20, 10);
-        scene.add(directionalLight);
-
-        // ============ STARFIELD ============
-        function createStarfield() {
-            const starsGeometry = new THREE.BufferGeometry();
-            const starCount = 2000;
-            const positions = new Float32Array(starCount * 3);
-            const colors = new Float32Array(starCount * 3);
-
-            for (let i = 0; i < starCount; i++) {
-                const i3 = i * 3;
-                const radius = 150 + Math.random() * 200;
-                const theta = Math.random() * Math.PI * 2;
-                const phi = Math.acos(2 * Math.random() - 1);
-
-                positions[i3] = radius * Math.sin(phi) * Math.cos(theta);
-                positions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
-                positions[i3 + 2] = radius * Math.cos(phi);
-
-                const brightness = 0.5 + Math.random() * 0.5;
-                colors[i3] = brightness;
-                colors[i3 + 1] = brightness;
-                colors[i3 + 2] = brightness + Math.random() * 0.2;
+        // ==================== AUDIO SYSTEM ====================
+        class AudioSystem {
+            constructor() {
+                this.initialized = false;
+                this.droneSynth = null;
+                this.engineOsc = null;
+                this.engineGain = null;
             }
 
-            starsGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            starsGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            async init() {
+                if (this.initialized) return;
+                await Tone.start();
+                
+                // Ambient drone with oscillators
+                this.droneOsc1 = new Tone.Oscillator(40, 'sine').connect(new Tone.Gain(0.05)).toDestination();
+                this.droneOsc2 = new Tone.Oscillator(60, 'sine').connect(new Tone.Gain(0.03)).toDestination();
+                this.droneLfo = new Tone.LFO(0.1, 0.03, 0.07).connect(this.droneOsc1.frequency).start();
+                
+                // Engine sound
+                this.engineOsc = new Tone.Oscillator(80, 'sawtooth').connect(new Tone.Gain(0)).toDestination();
+                this.engineGain = new Tone.Gain(0);
+                this.engineOsc.start();
+                
+                this.initialized = true;
+            }
 
-            const starsMaterial = new THREE.PointsMaterial({
+            startEngine() {
+                if (!this.initialized) return;
+                this.engineGain.gain.rampTo(0.08, 0.1);
+            }
+
+            stopEngine() {
+                if (!this.initialized) return;
+                this.engineGain.gain.rampTo(0, 0.1);
+            }
+
+            playOrbCollect() {
+                if (!this.initialized) return;
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.2 }
+                }).toDestination();
+                synth.triggerAttackRelease('C6', '16n');
+                synth.triggerAttackRelease('E6', '16n', '+0.05');
+                synth.triggerAttackRelease('G6', '16n', '+0.1');
+            }
+
+            playGravityAssist() {
+                if (!this.initialized) return;
+                const noise = new Tone.NoiseSynth({
+                    noise: { type: 'pink' },
+                    envelope: { attack: 0.1, decay: 0.3, sustain: 0, release: 0.2 }
+                }).toDestination();
+                noise.triggerAttackRelease(0.3);
+            }
+
+            playLevelComplete() {
+                if (!this.initialized) return;
+                const chord = ['C4', 'E4', 'G4', 'B4'];
+                chord.forEach((note, i) => {
+                    const synth = new Tone.Synth({
+                        oscillator: { type: 'square' },
+                        envelope: { attack: 0.02, decay: 0.5, sustain: 0.3, release: 0.5 }
+                    }).toDestination();
+                    synth.triggerAttackRelease(note, '8n', i * 0.15);
+                });
+            }
+
+            startAmbient() {
+                if (!this.initialized) return;
+                this.droneOsc1.start();
+                this.droneOsc2.start();
+            }
+        }
+
+        // ==================== GAME STATE ====================
+        let scene, camera, renderer, composer;
+        let player, planets = [], orbs = [], trailParticles = [];
+        let audioSystem;
+        let gameState = {
+            level: 0,
+            score: 0,
+            paused: false,
+            started: false,
+            thrusting: false,
+            mousePos: new THREE.Vector3(),
+            playerVelocity: new THREE.Vector3(),
+            trailPositions: [],
+            gravityAssistCooldown: 0
+        };
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            // Scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0a0a1a, 0.008);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 20, 30);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gameCanvas'), antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setClearColor(0x0a0a1a);
+
+            // Post-processing
+            composer = new THREE.EffectComposer(renderer);
+            const renderPass = new THREE.RenderPass(scene, camera);
+            composer.addPass(renderPass);
+
+            const bloomPass = new THREE.UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                1.5, 0.4, 0.85
+            );
+            bloomPass.threshold = 0.1;
+            bloomPass.strength = 1.2;
+            bloomPass.radius = 0.5;
+            composer.addPass(bloomPass);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x1a1a2e, 0.3);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.5);
+            dirLight.position.set(10, 20, 10);
+            scene.add(dirLight);
+
+            // Create starfield
+            createStarfield();
+
+            // Audio
+            audioSystem = new AudioSystem();
+
+            // Event listeners
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mousedown', onMouseDown);
+            window.addEventListener('mouseup', onMouseUp);
+            window.addEventListener('touchstart', onTouchStart, { passive: false });
+            window.addEventListener('touchend', onTouchEnd);
+            window.addEventListener('touchmove', onTouchMove, { passive: false });
+            window.addEventListener('keydown', onKeyDown);
+
+            // UI Events
+            document.querySelector('.start-btn').addEventListener('click', startGame);
+            document.getElementById('level-complete').addEventListener('click', nextLevel);
+            document.getElementById('pause-overlay').addEventListener('click', togglePause);
+
+            // Start render loop
+            animate();
+        }
+
+        function createStarfield() {
+            const geometry = new THREE.BufferGeometry();
+            const positions = [];
+            const colors = [];
+
+            for (let i = 0; i < CONFIG.starCount; i++) {
+                const x = (Math.random() - 0.5) * 200;
+                const y = (Math.random() - 0.5) * 200;
+                const z = (Math.random() - 0.5) * 200;
+                positions.push(x, y, z);
+
+                const brightness = 0.5 + Math.random() * 0.5;
+                colors.push(brightness, brightness, brightness * 1.1);
+            }
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
                 size: 0.5,
                 vertexColors: true,
                 transparent: true,
                 opacity: 0.8
             });
 
-            return new THREE.Points(starsGeometry, starsMaterial);
+            const stars = new THREE.Points(geometry, material);
+            scene.add(stars);
         }
 
-        const starfield = createStarfield();
-        scene.add(starfield);
+        function createPlayer() {
+            // Elongated octahedron ship
+            const geometry = new THREE.OctahedronGeometry(0.8, 0);
+            geometry.scale(1, 0.4, 1.5);
 
-        // ============ PLAYER SHIP ============
-        const shipGeometry = new THREE.OctahedronGeometry(1, 0);
-        shipGeometry.scale(1, 0.4, 2);
-        
-        const shipMaterial = new THREE.MeshBasicMaterial({
-            color: 0x00ffff,
-            wireframe: true
-        });
-        
-        const ship = new THREE.Mesh(shipGeometry, shipMaterial);
-        scene.add(ship);
+            const material = new THREE.MeshBasicMaterial({
+                color: CONFIG.playerColor,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.9
+            });
 
-        // Ship glow
-        const shipGlow = new THREE.PointLight(0x00ffff, 1, 20);
-        ship.add(shipGlow);
+            player = new THREE.Mesh(geometry, material);
+            
+            // Glow effect
+            const glowGeometry = new THREE.OctahedronGeometry(1, 0);
+            glowGeometry.scale(1, 0.4, 1.5);
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: CONFIG.playerColor,
+                transparent: true,
+                opacity: 0.2,
+                side: THREE.BackSide
+            });
+            const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+            player.add(glow);
 
-        // Trail particles
-        const trailParticles = [];
-        const maxTrailParticles = 100;
+            // Point light
+            const light = new THREE.PointLight(CONFIG.playerColor, 1, 15);
+            player.add(light);
+
+            scene.add(player);
+        }
+
+        function createPlanet(data, color) {
+            const group = new THREE.Group();
+
+            // Wireframe sphere
+            const geometry = new THREE.IcosahedronGeometry(data.radius, 2);
+            const material = new THREE.MeshBasicMaterial({
+                color: color,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.7
+            });
+            const mesh = new THREE.Mesh(geometry, material);
+            group.add(mesh);
+
+            // Inner gradient sphere
+            const innerGeometry = new THREE.IcosahedronGeometry(data.radius * 0.95, 1);
+            const innerMaterial = new THREE.MeshBasicMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.15
+            });
+            const innerMesh = new THREE.Mesh(innerGeometry, innerMaterial);
+            group.add(innerMesh);
+
+            // Planet glow
+            const glowGeometry = new THREE.IcosahedronGeometry(data.radius * 1.1, 1);
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.1,
+                side: THREE.BackSide
+            });
+            const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+            group.add(glow);
+
+            group.position.set(data.x, data.y, data.z);
+            group.userData = { ...data, color };
+            
+            scene.add(group);
+            return group;
+        }
+
+        function createOrb(position) {
+            const geometry = new THREE.SphereGeometry(0.5, 16, 16);
+            const material = new THREE.MeshBasicMaterial({
+                color: CONFIG.orbColor,
+                transparent: true,
+                opacity: 0.9
+            });
+            const orb = new THREE.Mesh(geometry, material);
+            orb.position.set(position.x, position.y, position.z);
+
+            // Outer glow
+            const glowGeometry = new THREE.SphereGeometry(0.8, 16, 16);
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: CONFIG.orbColor,
+                transparent: true,
+                opacity: 0.3,
+                side: THREE.BackSide
+            });
+            const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+            orb.add(glow);
+
+            orb.userData = { collected: false, baseY: position.y };
+            
+            scene.add(orb);
+            return orb;
+        }
 
         function createTrailParticle(position) {
             const geometry = new THREE.SphereGeometry(0.1, 4, 4);
             const material = new THREE.MeshBasicMaterial({
-                color: 0x00ffff,
-                transparent: true,
-                opacity: 0.8
-            });
-            const particle = new THREE.Mesh(geometry, material);
-            particle.position.copy(position);
-            particle.userData.life = 1.0;
-            particle.userData.velocity = new THREE.Vector3(
-                (Math.random() - 0.5) * 0.5,
-                (Math.random() - 0.5) * 0.5,
-                (Math.random() - 0.5) * 0.5
-            );
-            scene.add(particle);
-            trailParticles.push(particle);
-            
-            if (trailParticles.length > maxTrailParticles) {
-                const old = trailParticles.shift();
-                scene.remove(old);
-            }
-        }
-
-        // Player state
-        let playerPos = new THREE.Vector3();
-        let playerVel = new THREE.Vector3();
-        let isThrusting = false;
-        let mousePos = new THREE.Vector2();
-
-        // ============ PLANETS ============
-        let planets = [];
-        let planetMeshes = [];
-
-        function createPlanet(data) {
-            // Wireframe
-            const geometry = new THREE.IcosahedronGeometry(data.radius, 2);
-            const material = new THREE.MeshBasicMaterial({
-                color: data.color,
-                wireframe: true,
-                transparent: true,
-                opacity: 0.8
-            });
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.position.copy(data.pos);
-            
-            // Inner gradient fill
-            const innerGeo = new THREE.IcosahedronGeometry(data.radius * 0.95, 2);
-            const innerMat = new THREE.MeshBasicMaterial({
-                color: data.color,
-                transparent: true,
-                opacity: 0.15
-            });
-            const innerMesh = new THREE.Mesh(innerGeo, innerMat);
-            mesh.add(innerMesh);
-            
-            scene.add(mesh);
-            
-            return {
-                mesh,
-                pos: data.pos,
-                radius: data.radius,
-                mass: data.mass,
-                color: data.color
-            };
-        }
-
-        // ============ ENERGY ORBS ============
-        let orbs = [];
-        let orbMeshes = [];
-
-        function createOrb(position) {
-            const geometry = new THREE.SphereGeometry(0.8, 16, 16);
-            const material = new THREE.MeshBasicMaterial({
-                color: 0xfef08a,
-                transparent: true,
-                opacity: 0.9
-            });
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.position.copy(position);
-            
-            // Glow
-            const glow = new THREE.PointLight(0xfef08a, 0.5, 10);
-            mesh.add(glow);
-            
-            scene.add(mesh);
-            
-            return {
-                mesh,
-                pos: position.clone(),
-                collected: false
-            };
-        }
-
-        // ============ ORBITAL TRAIL ============
-        let orbitalTrailPoints = [];
-        const maxTrailPoints = 200;
-        let orbitalTrail;
-
-        function updateOrbitalTrail() {
-            if (orbitalTrail) {
-                scene.remove(orbitalTrail);
-            }
-            
-            if (orbitalTrailPoints.length > 1) {
-                const geometry = new THREE.BufferGeometry().setFromPoints(orbitalTrailPoints);
-                const material = new THREE.LineBasicMaterial({
-                    color: 0x00ffff,
-                    transparent: true,
-                    opacity: 0.3
-                });
-                orbitalTrail = new THREE.Line(geometry, material);
-                scene.add(orbitalTrail);
-            }
-        }
-
-        // ============ THRUST LINE ============
-        let thrustLine;
-
-        function createThrustLine() {
-            const geometry = new THREE.BufferGeometry();
-            const positions = new Float32Array(6);
-            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            
-            const material = new THREE.LineBasicMaterial({
-                color: 0x4ecdc4,
+                color: CONFIG.playerColor,
                 transparent: true,
                 opacity: 0.6
             });
+            const particle = new THREE.Mesh(geometry, material);
+            particle.position.copy(position);
+            particle.userData = { life: 1.0 };
             
-            thrustLine = new THREE.Line(geometry, material);
-            thrustLine.visible = false;
-            scene.add(thrustLine);
+            scene.add(particle);
+            trailParticles.push(particle);
         }
 
-        // ============ GAME STATE ============
-        let currentLevel = 0;
-        let score = 0;
-        let paused = false;
-        let levelTransition = false;
-
+        // ==================== LEVEL MANAGEMENT ====================
         function loadLevel(levelIndex) {
-            // Clear previous level
-            planets.forEach(p => scene.remove(p.mesh));
-            orbs.forEach(o => scene.remove(o.mesh));
+            // Clear existing objects
+            planets.forEach(p => scene.remove(p));
+            orbs.forEach(o => scene.remove(o));
+            trailParticles.forEach(t => scene.remove(t));
+            if (player) scene.remove(player);
+            
             planets = [];
             orbs = [];
-            trailParticles.forEach(p => scene.remove(p));
-            trailParticles.length = 0;
-            orbitalTrailPoints = [];
-            
-            const level = levels[levelIndex];
-            
+            trailParticles = [];
+            gameState.trailPositions = [];
+
+            const level = LEVELS[levelIndex];
+
             // Create planets
-            level.planets.forEach(p => {
-                planets.push(createPlanet(p));
+            level.planets.forEach((data, i) => {
+                const color = CONFIG.planetColors[i % CONFIG.planetColors.length];
+                planets.push(createPlanet(data, color));
             });
-            
+
             // Create orbs
             level.orbs.forEach(pos => {
                 orbs.push(createOrb(pos));
             });
-            
-            // Reset player
-            playerPos.copy(level.playerStart);
-            playerVel.copy(level.playerVelocity);
-            ship.position.copy(playerPos);
-            
-            // Reset trail
-            orbitalTrailPoints.push(playerPos.clone());
-            
-            updateHUD();
+
+            // Create player
+            createPlayer();
+            const start = level.playerStart;
+            player.position.set(start.x, start.y, start.z);
+            gameState.playerVelocity.set(start.vx, start.vy, start.vz);
+
+            // Update UI
+            document.getElementById('level').textContent = `LEVEL ${levelIndex + 1}`;
+            gameState.score = 0;
+            updateScore();
         }
 
-        function updateHUD() {
-            document.getElementById('score-value').textContent = score;
-            document.getElementById('level-value').textContent = currentLevel + 1;
-            
-            const speed = playerVel.length();
-            const speedPercent = Math.min((speed / MAX_VELOCITY) * 100, 100);
-            document.getElementById('velocity-bar').style.width = speedPercent + '%';
+        function nextLevel() {
+            document.getElementById('level-complete').classList.remove('visible');
+            gameState.level++;
+            if (gameState.level >= LEVELS.length) {
+                gameState.level = 0; // Loop back to level 1
+            }
+            loadLevel(gameState.level);
         }
 
-        // ============ PHYSICS ============
-        function updatePhysics(deltaTime) {
-            if (paused || levelTransition) return;
-            
-            deltaTime = Math.min(deltaTime, 0.05);
-            
-            // Apply gravity from each planet
-            planets.forEach(planet => {
-                const direction = new THREE.Vector3().subVectors(planet.pos, playerPos);
-                const distance = direction.length();
-                
-                if (distance > planet.radius) {
-                    const forceMag = (G * planet.mass) / (distance * distance);
-                    const force = direction.normalize().multiplyScalar(forceMag);
-                    playerVel.add(force.multiplyScalar(deltaTime));
-                }
+        // ==================== GAME LOGIC ====================
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            audioSystem.init().then(() => {
+                audioSystem.startAmbient();
             });
-            
-            // Apply thrust
-            if (isThrusting) {
-                const thrustDir = new THREE.Vector3(mousePos.x, 0, mousePos.y).normalize();
-                playerVel.add(thrustDir.multiplyScalar(THRUST_FORCE * deltaTime));
+            gameState.started = true;
+            loadLevel(0);
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = `ENERGY: ${gameState.score}`;
+        }
+
+        function checkLevelComplete() {
+            const allCollected = orbs.every(o => o.userData.collected);
+            if (allCollected && gameState.started) {
+                audioSystem.playLevelComplete();
+                document.getElementById('final-score').textContent = gameState.score;
+                document.getElementById('level-complete').classList.add('visible');
+            }
+        }
+
+        function applyGravity(delta) {
+            if (!player) return;
+
+            planets.forEach(planet => {
+                const pos = planet.position;
+                const playerPos = player.position;
                 
-                // Create trail particles
-                if (Math.random() > 0.5) {
-                    createTrailParticle(playerPos.clone());
-                }
-            }
-            
-            // Clamp velocity
-            if (playerVel.length() > MAX_VELOCITY) {
-                playerVel.normalize().multiplyScalar(MAX_VELOCITY);
-            }
-            
-            // Update position
-            playerPos.add(playerVel.clone().multiplyScalar(deltaTime));
-            ship.position.copy(playerPos);
-            
-            // Orient ship towards velocity
-            if (playerVel.length() > 0.1) {
-                const targetQuat = new THREE.Quaternion();
-                const matrix = new THREE.Matrix4();
-                matrix.lookAt(new THREE.Vector3(), playerVel.normalize(), new THREE.Vector3(0, 1, 0));
-                targetQuat.setFromRotationMatrix(matrix);
-                ship.quaternion.slerp(targetQuat, 0.1);
-            }
-            
-            // Update trail
-            orbitalTrailPoints.push(playerPos.clone());
-            if (orbitalTrailPoints.length > maxTrailPoints) {
-                orbitalTrailPoints.shift();
-            }
-            updateOrbitalTrail();
-            
-            // Update thrust line
-            if (isThrusting) {
-                const thrustDir = new THREE.Vector3(mousePos.x, 0, mousePos.y).normalize();
-                const endPos = playerPos.clone().add(thrustDir.multiplyScalar(5));
-                
-                const positions = thrustLine.geometry.attributes.position.array;
-                positions[0] = playerPos.x;
-                positions[1] = playerPos.y;
-                positions[2] = playerPos.z;
-                positions[3] = endPos.x;
-                positions[4] = endPos.y;
-                positions[5] = endPos.z;
-                thrustLine.geometry.attributes.position.needsUpdate = true;
-                thrustLine.visible = true;
-            } else {
-                thrustLine.visible = false;
-            }
-            
-            // Check orb collection
-            orbs.forEach(orb => {
-                if (!orb.collected) {
-                    const dist = playerPos.distanceTo(orb.pos);
-                    if (dist < ORB_COLLECT_RADIUS) {
-                        orb.collected = true;
-                        scene.remove(orb.mesh);
-                        score += 100;
-                        playOrbCollect();
-                        
-                        // Check level complete
-                        const remaining = orbs.filter(o => !o.collected).length;
-                        if (remaining === 0) {
-                            levelComplete();
-                        }
+                const dx = pos.x - playerPos.x;
+                const dy = pos.y - playerPos.y;
+                const dz = pos.z - playerPos.z;
+                const distSq = dx * dx + dy * dy + dz * dz;
+                const dist = Math.sqrt(distSq);
+
+                if (dist > planet.userData.radius) {
+                    const force = CONFIG.gravityConstant * planet.userData.mass / distSq;
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    const nz = dz / dist;
+
+                    gameState.playerVelocity.x += nx * force * delta;
+                    gameState.playerVelocity.y += ny * force * delta;
+                    gameState.playerVelocity.z += nz * force * delta;
+
+                    // Gravity assist feedback
+                    if (gameState.gravityAssistCooldown <= 0 && force > 0.5) {
+                        audioSystem.playGravityAssist();
+                        gameState.gravityAssistCooldown = 1;
                     }
                 }
             });
-            
-            // Update camera
-            const targetCamPos = playerPos.clone().add(new THREE.Vector3(0, 25, 40));
-            camera.position.lerp(targetCamPos, 0.02);
-            camera.lookAt(playerPos);
+
+            gameState.gravityAssistCooldown -= delta;
         }
 
-        // ============ ANIMATION ============
-        function updateAnimations(time) {
-            // Pulse orbs
-            orbs.forEach((orb, i) => {
-                if (!orb.collected) {
-                    const scale = 1 + Math.sin(time * 3 + i) * 0.2;
-                    orb.mesh.scale.setScalar(scale);
+        function applyThrust(delta) {
+            if (!player || !gameState.thrusting) return;
+
+            // Get direction to mouse in world space
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2(
+                (gameState.mousePos.x / window.innerWidth) * 2 - 1,
+                -(gameState.mousePos.y / window.innerHeight) * 2 + 1
+            );
+            raycaster.setFromCamera(mouse, camera);
+
+            // Project to a plane at player's Z
+            const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -player.position.z);
+            const target = new THREE.Vector3();
+            raycaster.ray.intersectPlane(plane, target);
+
+            if (target) {
+                const dir = new THREE.Vector3()
+                    .subVectors(target, player.position)
+                    .normalize();
+
+                gameState.playerVelocity.x += dir.x * CONFIG.thrustForce * delta;
+                gameState.playerVelocity.y += dir.y * CONFIG.thrustForce * delta;
+                gameState.playerVelocity.z += dir.z * CONFIG.thrustForce * delta;
+
+                audioSystem.startEngine();
+            }
+        }
+
+        function checkOrbCollision() {
+            if (!player) return;
+
+            orbs.forEach(orb => {
+                if (orb.userData.collected) return;
+
+                const dist = player.position.distanceTo(orb.position);
+                if (dist < CONFIG.orbCollectionRadius) {
+                    orb.userData.collected = true;
+                    orb.visible = false;
+                    gameState.score++;
+                    updateScore();
+                    audioSystem.playOrbCollect();
+                    checkLevelComplete();
                 }
             });
-            
-            // Rotate planets slowly
-            planets.forEach((planet, i) => {
-                planet.mesh.rotation.y += 0.002 * (i + 1);
-                planet.mesh.rotation.x += 0.001;
-            });
-            
-            // Fade trail particles
-            for (let i = trailParticles.length - 1; i >= 0; i--) {
-                const p = trailParticles[i];
-                p.userData.life -= 0.02;
-                p.material.opacity = p.userData.life * 0.8;
-                p.scale.setScalar(p.userData.life);
-                p.position.add(p.userData.velocity.clone().multiplyScalar(0.1));
-                
-                if (p.userData.life <= 0) {
-                    scene.remove(p);
+        }
+
+        function updateTrail() {
+            if (!player) return;
+
+            // Add current position to trail
+            gameState.trailPositions.unshift(player.position.clone());
+            if (gameState.trailPositions.length > CONFIG.trailLength) {
+                gameState.trailPositions.pop();
+            }
+
+            // Spawn trail particles
+            if (gameState.thrusting || gameState.trailPositions.length % 3 === 0) {
+                createTrailParticle(player.position.clone());
+            }
+
+            // Update and clean up particles
+            trailParticles.forEach((particle, i) => {
+                particle.userData.life -= 0.02;
+                particle.material.opacity = particle.userData.life * 0.6;
+                particle.scale.setScalar(particle.userData.life);
+
+                if (particle.userData.life <= 0) {
+                    scene.remove(particle);
                     trailParticles.splice(i, 1);
                 }
+            });
+        }
+
+        function updateCamera() {
+            if (!player) return;
+
+            // Smooth follow
+            const targetPos = new THREE.Vector3(
+                player.position.x,
+                player.position.y + 15,
+                player.position.z + 25
+            );
+            camera.position.lerp(targetPos, 0.05);
+            camera.lookAt(player.position);
+        }
+
+        function updateUI() {
+            if (!player) return;
+
+            // Velocity bar
+            const speed = gameState.playerVelocity.length();
+            const velocityPercent = Math.min((speed / CONFIG.maxVelocity) * 100, 100);
+            document.getElementById('velocity-bar').style.width = velocityPercent + '%';
+
+            // Thrust indicator
+            const thrustIndicator = document.getElementById('thrust-indicator');
+            if (gameState.thrusting) {
+                thrustIndicator.classList.add('active');
+            } else {
+                thrustIndicator.classList.remove('active');
             }
         }
 
-        // ============ GAME FLOW ============
-        function levelComplete() {
-            levelTransition = true;
-            playLevelComplete();
-            
-            document.getElementById('level-complete').classList.add('active');
-            
-            setTimeout(() => {
-                document.getElementById('level-complete').classList.remove('active');
-                
-                currentLevel++;
-                if (currentLevel >= levels.length) {
-                    // Game complete!
-                    document.getElementById('final-score').textContent = score;
-                    document.getElementById('game-complete').classList.add('active');
-                } else {
-                    loadLevel(currentLevel);
+        // ==================== ANIMATION LOOP ====================
+        let lastTime = 0;
+        function animate(time = 0) {
+            requestAnimationFrame(animate);
+
+            const delta = Math.min((time - lastTime) / 1000, 0.05);
+            lastTime = time;
+
+            if (!gameState.paused && gameState.started) {
+                // Apply physics
+                applyGravity(delta);
+                applyThrust(delta);
+
+                // Update player position
+                if (player) {
+                    // Clamp velocity
+                    const speed = gameState.playerVelocity.length();
+                    if (speed > CONFIG.maxVelocity) {
+                        gameState.playerVelocity.multiplyScalar(CONFIG.maxVelocity / speed);
+                    }
+
+                    player.position.add(gameState.playerVelocity.clone().multiplyScalar(delta));
+
+                    // Rotate player toward velocity
+                    if (speed > 0.1) {
+                        const targetQuat = new THREE.Quaternion();
+                        const lookDir = gameState.playerVelocity.clone().normalize();
+                        const matrix = new THREE.Matrix4().lookAt(
+                            new THREE.Vector3(),
+                            lookDir,
+                            new THREE.Vector3(0, 1, 0)
+                        );
+                        targetQuat.setFromRotationMatrix(matrix);
+                        player.quaternion.slerp(targetQuat, 0.1);
+                    }
                 }
-                
-                levelTransition = false;
-            }, 2000);
-        }
 
-        function resetLevel() {
-            loadLevel(currentLevel);
-        }
+                // Check collisions
+                checkOrbCollision();
 
-        function restartGame() {
-            currentLevel = 0;
-            score = 0;
-            document.getElementById('game-complete').classList.remove('active');
-            loadLevel(currentLevel);
-        }
+                // Update visual elements
+                updateTrail();
 
-        function togglePause() {
-            paused = !paused;
-            document.getElementById('pause-overlay').classList.toggle('active', paused);
-            
-            document.getElementById('thrust-indicator').textContent = paused ? '◆ PAUSED' : '◆ THRUST READY';
-        }
+                // Animate orbs
+                orbs.forEach(orb => {
+                    if (!orb.userData.collected) {
+                        orb.position.y = orb.userData.baseY + Math.sin(time * 0.003 + orb.position.x) * 0.3;
+                        orb.rotation.y += 0.02;
+                        orb.rotation.x += 0.01;
+                    }
+                });
 
-        // ============ INPUT HANDLING ============
-        function onPointerMove(event) {
-            const x = (event.clientX / window.innerWidth) * 2 - 1;
-            const y = -(event.clientY / window.innerHeight) * 2 + 1;
-            
-            // Project to world space
-            const vector = new THREE.Vector3(x, 0, y);
-            vector.unproject(camera);
-            const dir = vector.sub(camera.position).normalize();
-            const distance = -camera.position.y / dir.y;
-            const worldPos = camera.position.clone().add(dir.multiplyScalar(distance));
-            
-            mousePos.x = worldPos.x - playerPos.x;
-            mousePos.y = worldPos.z - playerPos.z;
-        }
+                // Animate planets
+                planets.forEach(planet => {
+                    planet.rotation.y += 0.002;
+                });
 
-        function onPointerDown(event) {
-            initAudio();
-            isThrusting = true;
-            playThrustSound();
-            document.getElementById('thrust-indicator').textContent = '◆ THRUSTING';
-        }
-
-        function onPointerUp() {
-            isThrusting = false;
-            document.getElementById('thrust-indicator').textContent = '◆ THRUST READY';
-        }
-
-        function onKeyDown(event) {
-            if (event.code === 'Space') {
-                event.preventDefault();
-                togglePause();
-            } else if (event.code === 'KeyR') {
-                resetLevel();
+                updateCamera();
+                updateUI();
             }
+
+            composer.render();
         }
 
-        window.addEventListener('pointermove', onPointerMove);
-        window.addEventListener('pointerdown', onPointerDown);
-        window.addEventListener('pointerup', onPointerUp);
-        window.addEventListener('keydown', onKeyDown);
-
-        document.getElementById('restart-btn').addEventListener('click', restartGame);
-
-        // Touch support
-        window.addEventListener('touchstart', (e) => {
-            initAudio();
-            isThrusting = true;
-            if (e.touches.length > 0) {
-                onPointerMove(e.touches[0]);
-            }
-        });
-        window.addEventListener('touchend', onPointerUp);
-        window.addEventListener('touchmove', (e) => {
-            if (e.touches.length > 0) {
-                onPointerMove(e.touches[0]);
-            }
-        });
-
-        // Resize handler
-        window.addEventListener('resize', () => {
+        // ==================== EVENT HANDLERS ====================
+        function onWindowResize() {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
             composer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        // ============ INIT ============
-        createThrustLine();
-        loadLevel(0);
-
-        // ============ MAIN LOOP ============
-        let lastTime = 0;
-
-        function animate(time) {
-            requestAnimationFrame(animate);
-            
-            const deltaTime = (time - lastTime) / 1000;
-            lastTime = time;
-            
-            if (!paused && !levelTransition) {
-                updatePhysics(deltaTime);
-                updateHUD();
-            }
-            
-            updateAnimations(time / 1000);
-            
-            // Rotate starfield slowly
-            starfield.rotation.y += 0.0001;
-            
-            composer.render();
         }
 
-        animate(0);
+        function onMouseMove(event) {
+            gameState.mousePos.x = event.clientX;
+            gameState.mousePos.y = event.clientY;
+        }
+
+        function onMouseDown(event) {
+            if (event.button === 0) {
+                gameState.thrusting = true;
+            }
+        }
+
+        function onMouseUp(event) {
+            if (event.button === 0) {
+                gameState.thrusting = false;
+                audioSystem.stopEngine();
+            }
+        }
+
+        function onTouchStart(event) {
+            event.preventDefault();
+            if (event.touches.length > 0) {
+                gameState.thrusting = true;
+                gameState.mousePos.x = event.touches[0].clientX;
+                gameState.mousePos.y = event.touches[0].clientY;
+            }
+        }
+
+        function onTouchEnd(event) {
+            gameState.thrusting = false;
+            audioSystem.stopEngine();
+        }
+
+        function onTouchMove(event) {
+            event.preventDefault();
+            if (event.touches.length > 0) {
+                gameState.mousePos.x = event.touches[0].clientX;
+                gameState.mousePos.y = event.touches[0].clientY;
+            }
+        }
+
+        function onKeyDown(event) {
+            if (event.code === 'KeyR') {
+                loadLevel(gameState.level);
+            } else if (event.code === 'Space') {
+                event.preventDefault();
+                togglePause();
+            }
+        }
+
+        function togglePause() {
+            if (!gameState.started) return;
+            gameState.paused = !gameState.paused;
+            const overlay = document.getElementById('pause-overlay');
+            if (gameState.paused) {
+                overlay.classList.add('visible');
+            } else {
+                overlay.classList.remove('visible');
+            }
+        }
+
+        // Start the game
+        init();
     </script>
 </body>
 </html>
